@@ -233,8 +233,10 @@ def process_file_content(api_client: ScannerAPIClient, file_data: Dict) -> bool:
         True if processing was successful, False otherwise
     """
     try:
-        file_id = file_data["id"]
-        filename = file_data["filename"]
+        # The API returns a dict with 'file' and 'next_part' keys
+        file_info = file_data.get("file", {})
+        file_id = file_info.get("id", 0)
+        filename = file_info.get("filename", "Unknown")
         parts = file_data.get("next_part", [])
         
         if not parts:
@@ -249,8 +251,8 @@ def process_file_content(api_client: ScannerAPIClient, file_data: Dict) -> bool:
         
         # Process each part
         for part in parts:
-            part_index = part["part_index"]
-            content = part["content"]
+            part_index = part.get("part_index", 0)
+            content = part.get("content", "")
             
             logger.info(f"Analyzing part {part_index} of file {file_id}")
             
@@ -259,7 +261,8 @@ def process_file_content(api_client: ScannerAPIClient, file_data: Dict) -> bool:
             logger.info(f"Analysis result: {analysis_result}")
             
             # Create category hierarchy
-            category_id = create_category_hierarchy(api_client, analysis_result["potential_categories"])
+            potential_categories = analysis_result.get("potential_categories", [])
+            category_id = create_category_hierarchy(api_client, potential_categories)
             logger.info(f"Using category ID: {category_id}")
             
             # Save the data
@@ -325,16 +328,24 @@ def main():
             logger.info("No more files to process. Exiting.")
             break
             
-        logger.info(f"Processing file: {file_data['filename']}")
+        # The API returns a dict with 'file' and 'next_part' keys
+        file_info = file_data.get("file", {})
+        filename = file_info.get("filename", "Unknown")
+        file_id = file_info.get("id", 0)
+        
+        logger.info(f"Processing file: {filename} (ID: {file_id})")
         
         # For each part, we'll use the agent to analyze and categorize
         parts = file_data.get("next_part", [])
+        # Convert single part to list
         if isinstance(parts, dict):
             parts = [parts]
+        elif parts is None:
+            parts = []
             
         for part in parts:
-            part_index = part["part_index"]
-            content = part["content"]
+            part_index = part.get("part_index", 0)
+            content = part.get("content", "")
             
             # Use the agent to analyze and process the content
             try:
@@ -350,9 +361,9 @@ def main():
         success = process_file_content(api_client, file_data)
         
         if success:
-            logger.info(f"Successfully processed file {file_data['id']}")
+            logger.info(f"Successfully processed file {file_id}")
         else:
-            logger.error(f"Failed to process file {file_data['id']}")
+            logger.error(f"Failed to process file {file_id}")
 
 if __name__ == "__main__":
     main()
