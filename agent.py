@@ -1,12 +1,92 @@
 """LangChain agent for processing files and structuring data."""
+import httpx
+import time
+import json
+from typing import Any, Dict
 from langchain_openai import ChatOpenAI
 from langchain.agents import create_agent
 from config import OPENROUTER_API_KEY, OPENROUTER_MODEL
 from tools import get_all_tools
+from logger import openrouter_logger, log_openrouter_request, log_openrouter_response
+
+
+# Custom HTTP client with event hooks for logging
+def create_logging_http_client():
+    """Create an HTTP client with logging hooks."""
+    
+    # Store request start times
+    request_times = {}
+    
+    async def log_request(request: httpx.Request):
+        """Log outgoing request."""
+        # Store start time using request URL as key
+        request_key = f"{request.method} {request.url}"
+        request_times[request_key] = time.time()
+        
+        headers = dict(request.headers)
+        # Mask API key
+        if "authorization" in headers:
+            headers["authorization"] = "Bearer ***"
+        
+        body = None
+        if request.content:
+            try:
+                body = json.loads(request.content)
+            except:
+                try:
+                    body = request.content.decode('utf-8', errors='ignore')[:1000]
+                except:
+                    pass
+        
+        log_openrouter_request(
+            method=request.method,
+            url=str(request.url),
+            headers=headers,
+            body=body
+        )
+    
+    async def log_response(response: httpx.Response):
+        """Log incoming response."""
+        request = response.request
+        request_key = f"{request.method} {request.url}"
+        start_time = request_times.pop(request_key, None)
+        
+        duration_ms = None
+        if start_time:
+            duration_ms = (time.time() - start_time) * 1000
+        
+        try:
+            response_body = response.json()
+        except:
+            try:
+                response_body = response.text[:1000]
+            except:
+                response_body = None
+        
+        log_openrouter_response(
+            status_code=response.status_code,
+            headers=dict(response.headers),
+            body=response_body,
+            duration_ms=duration_ms
+        )
+    
+    # Create client with event hooks
+    client = httpx.AsyncClient(
+        timeout=60.0,
+        event_hooks={
+            'request': [log_request],
+            'response': [log_response],
+        }
+    )
+    
+    return client
 
 
 def create_agent_executor():
     """Create and configure the scanner agent."""
+    
+    # Create custom HTTP client with logging
+    http_client = create_logging_http_client()
     
     # Initialize the LLM with OpenRouter
     model = ChatOpenAI(
@@ -14,6 +94,7 @@ def create_agent_executor():
         api_key=OPENROUTER_API_KEY,
         base_url="https://openrouter.ai/api/v1",
         temperature=0.3,  # Lower temperature for more consistent results
+        http_client=http_client,  # Use custom logging client
     )
     
     # Get all tools

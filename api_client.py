@@ -3,6 +3,7 @@ import requests
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from config import API_BASE_URL
+from logger import logger
 
 
 class ScannerAPIClient:
@@ -14,14 +15,18 @@ class ScannerAPIClient:
     def _get(self, endpoint: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Make a GET request."""
         url = f"{self.base_url}{endpoint}"
+        logger.debug(f"API GET Request: {url} with params: {params}")
         response = requests.get(url, params=params, timeout=30)
+        logger.debug(f"API GET Response: {url} - Status: {response.status_code}")
         response.raise_for_status()
         return response.json()
     
     def _post(self, endpoint: str, json_data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Make a POST request."""
         url = f"{self.base_url}{endpoint}"
+        logger.debug(f"API POST Request: {url} with data: {json_data}")
         response = requests.post(url, json=json_data, timeout=30)
+        logger.debug(f"API POST Response: {url} - Status: {response.status_code}")
         response.raise_for_status()
         return response.json()
     
