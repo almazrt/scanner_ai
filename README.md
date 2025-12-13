@@ -1,104 +1,73 @@
 # Scanner AI Agent
 
-This agent processes files from the Scanner API by:
-
-1. Retrieving pending files and their parts
-2. Analyzing content to identify categories
-3. Creating appropriate category hierarchies
-4. Saving processed data with proper categorization
+This Python agent processes files from the Scanner API using LangChain and Ollama.
 
 ## Features
 
-- Connects to Scanner API to retrieve files and file parts
-- Analyzes content using LangChain and Ollama
-- Creates logical category hierarchies
-- Saves organized data back to the API
-- Marks processed files and parts
+- Automatically processes files from Scanner API
+- Analyzes file content and creates logical category hierarchies
+- Breaks data into atomic units and saves them with appropriate categories
+- Marks processed files and parts as completed
 - Detailed HTTP request/response logging
 
 ## Requirements
 
 - Python 3.8+
-- Ollama with qwen3:8b model (or similar)
-- Scanner API running locally
+- LangChain
+- Ollama with qwen3:8b model
+- Scanner API service running
 
 ## Installation
 
-```bash
-# Clone the repository (if not already cloned)
-# Navigate to the scanner_ai directory
-cd scanner_ai
+1. Install the required packages:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-# Create a virtual environment (recommended)
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+2. Make sure Ollama is running with the qwen3:8b model:
+   ```bash
+   ollama pull qwen3:8b
+   ```
 
-# Install dependencies
-pip install -r requirements.txt
-```
+3. Ensure the Scanner API service is running on `http://localhost:8000`
 
 ## Configuration
 
-Create a `.env` file with the following variables:
-
-```env
-OLLAMA_BASE_URL=http://192.168.0.104:11434
-OLLAMA_MODEL=qwen3:8b
-SCANNER_API_BASE_URL=http://localhost:8000
-```
+Edit the `.env` file to configure:
+- `SCANNER_API_BASE_URL`: Base URL for the Scanner API
+- `OLLAMA_BASE_URL`: Base URL for the Ollama service
 
 ## Usage
 
-### Quick Start
-
+Run the agent:
 ```bash
-# Using the startup script
-./start.sh
-
-# Or manually
-python main.py
+python agent.py
 ```
 
-### Verification
+The agent will:
+1. Fetch the next unprocessed file from the Scanner API
+2. Analyze its content using the LLM
+3. Create appropriate categories if needed
+4. Break the content into atomic units
+5. Save each unit to the data endpoint
+6. Mark the file and its parts as processed
+7. Continue to the next file
 
-To verify that all dependencies are installed correctly:
+## Components
 
-```bash
-python verify_installation.py
-```
+- `agent.py`: Main agent implementation
+- `tools.py`: API interaction tools for the agent
+- `callbacks.py`: Custom callback handlers for logging
+- `http_logger.py`: HTTP request/response logging with monkey patching
+- `.env`: Environment configuration
+- `requirements.txt`: Python dependencies
 
-### Testing
+## How it Works
 
-To run basic import and instantiation tests:
-
-```bash
-python test_agent.py
-```
-
-## How It Works
-
-1. The agent connects to the Scanner API
-2. It continuously polls for pending files
-3. For each file part:
-   - Uses LangChain agent to analyze content
-   - Identifies or creates appropriate categories
-   - Saves processed data with category associations
-4. Marks files and parts as processed
-
-## Documentation
-
-- [AGENT_FUNCTIONALITY.md](AGENT_FUNCTIONALITY.md) - Detailed explanation of how the agent works
-- [SOLUTION_SUMMARY.md](SOLUTION_SUMMARY.md) - Implementation summary and future improvements
-
-## Troubleshooting
-
-If you encounter issues:
-
-1. Ensure Scanner API is running on the configured URL
-2. Ensure Ollama is installed and the qwen3:8b model is available
-3. Check that all dependencies are installed with `pip install -r requirements.txt`
-4. Verify installation with `python verify_installation.py`
-
-## License
-
-This project is licensed under the MIT License.
+The agent uses a LangChain implementation with Ollama to:
+1. Retrieve files and their parts from the Scanner API
+2. Analyze content and determine appropriate categorization
+3. Create hierarchical categories as needed
+4. Split content into atomic semantic units
+5. Store categorized data in the database
+6. Track processing status through the API

@@ -41,3 +41,6 @@ def logged_send(self, request, **kwargs):
     print()
     
     return response
+
+# Apply monkey patching
+httpx.Client.send = logged_send
