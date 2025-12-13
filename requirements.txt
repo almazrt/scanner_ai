@@ -1,4 +1,0 @@
-langchain
-langchain-ollama
-httpx
-python-dotenv
