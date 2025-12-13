@@ -150,10 +150,7 @@ def create_agent_executor():
 def process_next_file(agent):
     """Process the next pending file."""
     result = agent.invoke({
-        "messages": [{
-            "role": "user",
-            "content": "Начни обработку следующего необработанного файла. Получи файл, проанализируй его содержимое и структурируй информацию в категории и атомарные данные."
-        }]
+        "input": "Начни обработку следующего необработанного файла. Получи файл, проанализируй его содержимое и структурируй информацию в категории и атомарные данные."
     })
     return result
 
@@ -170,12 +167,8 @@ def run_agent_loop():
             print("\n" + "="*80)
             print("Результат обработки:")
             # Extract messages from result
-            if "messages" in result:
-                last_message = result["messages"][-1]
-                if hasattr(last_message, "content"):
-                    print(last_message.content)
-                else:
-                    print(str(last_message))
+            if "output" in result:
+                print(result["output"])
             else:
                 print(result)
             print("="*80 + "\n")
