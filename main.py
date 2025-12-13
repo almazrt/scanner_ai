@@ -12,10 +12,10 @@ def main():
         print("\n" + "="*80)
         print("Результат обработки:")
         # Extract messages from result
-        if "messages" in result:
-            last_message = result["messages"][-1]
-            if hasattr(last_message, "content"):
-                print(last_message.content)
+        if isinstance(result, list) and len(result) > 0:
+            last_message = result[-1]
+            if 'content' in last_message:
+                print(last_message['content'])
             else:
                 print(str(last_message))
         else:

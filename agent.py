@@ -1,10 +1,9 @@
-"""LangChain agent for processing files and structuring data."""
+"""Qwen-Agent agent for processing files and structuring data."""
 import httpx
 import time
 import json
 from typing import Any, Dict
-from langchain_openai import ChatOpenAI
-from langchain.agents import create_agent
+from qwen_agent.agents import Assistant
 from config import OPENROUTER_API_KEY, OPENROUTER_MODEL
 from tools import get_all_tools
 from logger import openrouter_logger, log_openrouter_request, log_openrouter_response
@@ -70,7 +69,7 @@ def create_logging_http_client():
             duration_ms=duration_ms
         )
     
-    # Create sync client with event hooks (LangChain uses sync client)
+    # Create sync client with event hooks (Qwen-Agent uses sync client)
     client = httpx.Client(
         timeout=60.0,
         event_hooks={
@@ -89,13 +88,14 @@ def create_agent_executor():
     http_client = create_logging_http_client()
     
     # Initialize the LLM with OpenRouter
-    model = ChatOpenAI(
-        model=OPENROUTER_MODEL,
-        api_key=OPENROUTER_API_KEY,
-        base_url="https://openrouter.ai/api/v1",
-        temperature=0.3,  # Lower temperature for more consistent results
-        http_client=http_client,  # Use custom logging client
-    )
+    llm_cfg = {
+        'model': OPENROUTER_MODEL,
+        'model_server': 'https://openrouter.ai/api/v1',
+        'api_key': OPENROUTER_API_KEY,
+        'generate_cfg': {
+            'temperature': 0.3,  # Lower temperature for more consistent results
+        }
+    }
     
     # Get all tools
     tools = get_all_tools()
@@ -140,10 +140,12 @@ def create_agent_executor():
 Начинай работу с получения следующего файла для обработки."""
 
     # Create the agent with system prompt
-    agent = create_agent(
-        model=model,
-        tools=tools,
-        system_prompt=system_prompt
+    agent = Assistant(
+        llm=llm_cfg,
+        name='Scanner Agent',
+        description='Agent for processing files and structuring data',
+        system_message=system_prompt,
+        function_list=tools  # Pass the tools directly as function_list
     )
     
     return agent
@@ -151,10 +153,11 @@ def create_agent_executor():
 
 def process_next_file(agent):
     """Process the next pending file."""
-    result = agent.invoke({
-        "input": "Начни обработку следующего необработанного файла. Получи файл, проанализируй его содержимое и структурируй информацию в категории и атомарные данные."
-    })
-    return result
+    messages = [{'role': 'user', 'content': "Начни обработку следующего необработанного файла. Получи файл, проанализируй его содержимое и структурируй информацию в категории и атомарные данные."}]
+    response = []
+    for response in agent.run(messages=messages):
+        pass
+    return response
 
 
 def run_agent_loop():
@@ -169,17 +172,23 @@ def run_agent_loop():
             print("\n" + "="*80)
             print("Результат обработки:")
             # Extract messages from result
-            if "output" in result:
-                print(result["output"])
+            if isinstance(result, list) and len(result) > 0:
+                last_message = result[-1]
+                if 'content' in last_message:
+                    print(last_message['content'])
+                else:
+                    print(result)
             else:
                 print(result)
             print("="*80 + "\n")
             
             # Check if there are no more files to process
             # If the agent indicates there are no pending files, we can exit
-            if "output" in result and "no_pending_files" in str(result["output"]).lower():
-                print("Нет больше файлов для обработки. Завершение работы...")
-                break
+            if isinstance(result, list) and len(result) > 0:
+                last_message = result[-1]
+                if 'content' in last_message and "no_pending_files" in str(last_message['content']).lower():
+                    print("Нет больше файлов для обработки. Завершение работы...")
+                    break
         except Exception as e:
             print(f"Ошибка при обработке: {e}")
             import traceback
