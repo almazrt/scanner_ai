@@ -4,7 +4,7 @@ import time
 import json
 from typing import Any, Dict
 from qwen_agent.agents import Assistant
-from config import OPENROUTER_API_KEY, OPENROUTER_MODEL
+from config import LLM_PROVIDER, OPENROUTER_API_KEY, OPENROUTER_MODEL, OLLAMA_BASE_URL, OLLAMA_MODEL
 from tools import get_all_tools
 from logger import openrouter_logger, log_openrouter_request, log_openrouter_response, model_logger, log_model_request, log_model_response
 
@@ -87,15 +87,34 @@ def create_agent_executor():
     # Create custom HTTP client with logging
     http_client = create_logging_http_client()
     
-    # Initialize the LLM with OpenRouter
-    llm_cfg = {
-        'model': OPENROUTER_MODEL,
-        'model_server': 'https://openrouter.ai/api/v1',
-        'api_key': OPENROUTER_API_KEY,
-        'generate_cfg': {
-            'temperature': 0.3,  # Lower temperature for more consistent results
+    # Initialize the LLM based on provider
+    if LLM_PROVIDER == "ollama":
+        llm_cfg = {
+            'model': OLLAMA_MODEL,
+            'model_server': f'{OLLAMA_BASE_URL}/v1',
+            'api_key': 'ollama',  # Ollama doesn't require an API key, but Qwen-Agent needs something
+            'generate_cfg': {
+                'temperature': 0.3,  # Lower temperature for more consistent results
+            }
         }
-    }
+        model_name = OLLAMA_MODEL
+        model_server = f'{OLLAMA_BASE_URL}/v1'
+    else:  # Default to OpenRouter
+        llm_cfg = {
+            'model': OPENROUTER_MODEL,
+            'model_server': 'https://openrouter.ai/api/v1',
+            'api_key': OPENROUTER_API_KEY,
+            'generate_cfg': {
+                'temperature': 0.3,  # Lower temperature for more consistent results
+            }
+        }
+        model_name = OPENROUTER_MODEL
+        model_server = 'https://openrouter.ai/api/v1'
+    
+    # Log the LLM configuration being used
+    model_logger.info(f"Using LLM Provider: {LLM_PROVIDER}")
+    model_logger.info(f"Model: {model_name}")
+    model_logger.info(f"Model Server: {model_server}")
     
     # Get all tools
     tools = get_all_tools()
@@ -157,7 +176,7 @@ def process_next_file(agent):
     
     # Log the model request
     log_model_request(
-        model_name=agent.llm.model,
+        model_name=getattr(agent.llm, 'model', 'unknown'),
         prompt=user_input,
         parameters={"temperature": 0.3}
     )
@@ -174,7 +193,7 @@ def process_next_file(agent):
         last_message = response[-1]
         if 'content' in last_message:
             log_model_response(
-                model_name=agent.llm.model,
+                model_name=getattr(agent.llm, 'model', 'unknown'),
                 response=last_message['content'],
                 duration_ms=duration_ms
             )
