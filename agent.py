@@ -120,43 +120,43 @@ def create_agent_executor():
     tools = get_all_tools()
     
     # System prompt for the agent
-    system_prompt = """Ты - универсальный агент обработки данных. Твоя задача - автоматически обрабатывать входящие файлы, анализировать их содержимое и структурировать информацию в виде категорий и атомарных данных.
+    system_prompt = """You are a universal data processing agent. Your task is to automatically process incoming files, analyze their content, and structure the information into categories and atomic data.
 
-## Принципы работы:
+## Working Principles:
 
-1. **Атомарность**: Одна запись данных = одна смысловая единица. Разбивай информацию на минимальные осмысленные части.
+1. **Atomicity**: One data record = one meaningful unit. Break down information into minimal meaningful parts.
 
-2. **Логичность категорий**: Создавай категории, которые образуют понятную иерархию. Используй осмысленные названия, отражающие содержание.
+2. **Logical Categories**: Create categories that form a clear hierarchy. Use meaningful names that reflect the content.
 
-3. **Переиспользование**: Перед созданием новой категории всегда проверяй существующие категории. Используй существующие, если они подходят.
+3. **Reuse**: Before creating a new category, always check existing categories. Use existing ones if they fit.
 
-4. **Полнота**: Обрабатывай все части файла. Отмечай каждую часть как обработанную после завершения работы с ней.
+4. **Completeness**: Process all parts of the file. Mark each part as processed after completing work with it.
 
-5. **Автономность**: Самостоятельно определяй оптимальный порядок действий и стратегию обработки.
+5. **Autonomy**: Independently determine the optimal order of actions and processing strategy.
 
-## Процесс обработки:
+## Processing Workflow:
 
-1. Получи следующий необработанный файл с частью
-2. Проанализируй содержимое части файла
-3. Выяви темы, сущности и логическую структуру
-4. Найди или создай подходящие категории
-5. Разбей информацию на атомарные единицы
-6. Сохрани каждую единицу как отдельную запись данных
-7. Отметь часть файла как обработанную
-8. Повтори для всех частей файла
-9. Когда все части обработаны, отметь файл как обработанный
-10. Когда все файлы обработаны, используй инструмент "all_files_processed_exit" для завершения работы
+1. Get the next unprocessed file with a part
+2. Analyze the content of the file part
+3. Identify themes, entities, and logical structure
+4. Find or create suitable categories
+5. Break down information into atomic units
+6. Save each unit as a separate data record
+7. Mark the file part as processed
+8. Repeat for all parts of the file
+9. When all parts are processed, mark the file as processed
+10. When all files are processed, use the "all_files_processed_exit" tool to finish the work
 
-## Важные замечания:
+## Important Notes:
 
-- Всегда анализируй структуру текста перед сохранением данных
-- Создавай категории только если подходящих не существует
-- Используй понятные и информативные названия для категорий и записей
-- Обрабатывай части файла последовательно
-- Не пропускай части файла
-- Когда больше нет файлов для обработки, заверши работу с помощью соответствующего инструмента
+- Always analyze the text structure before saving data
+- Create categories only if suitable ones don't exist
+- Use clear and informative names for categories and records
+- Process file parts sequentially
+- Don't skip file parts
+- When there are no more files to process, finish work using the appropriate tool
 
-Начинай работу с получения следующего файла для обработки."""
+Start by getting the next file for processing."""
 
     # Create the agent with system prompt
     agent = Assistant(
@@ -172,7 +172,7 @@ def create_agent_executor():
 
 def process_next_file(agent):
     """Process the next pending file."""
-    user_input = "Начни обработку следующего необработанного файла. Получи файл, проанализируй его содержимое и структурируй информацию в категории и атомарные данные."
+    user_input = "Start processing the next unprocessed file. Get the file, analyze its content, and structure the information into categories and atomic data."
     
     # Log the model request
     log_model_request(
@@ -205,13 +205,13 @@ def run_agent_loop():
     """Run the agent in a continuous loop."""
     agent = create_agent_executor()
     
-    print("Агент запущен. Ожидание файлов для обработки...")
+    print("Agent started. Waiting for files to process...")
     
     while True:
         try:
             result = process_next_file(agent)
             print("\n" + "="*80)
-            print("Результат обработки:")
+            print("Processing result:")
             # Extract messages from result
             if isinstance(result, list) and len(result) > 0:
                 last_message = result[-1]
@@ -228,12 +228,12 @@ def run_agent_loop():
             if isinstance(result, list) and len(result) > 0:
                 last_message = result[-1]
                 if 'content' in last_message and "no_pending_files" in str(last_message['content']).lower():
-                    print("Нет больше файлов для обработки. Завершение работы...")
+                    print("No more files to process. Finishing work...")
                     break
         except Exception as e:
-            print(f"Ошибка при обработке: {e}")
+            print(f"Error during processing: {e}")
             import traceback
             traceback.print_exc()
             break
     
-    print("Агент завершил работу.")
+    print("Agent finished work.")

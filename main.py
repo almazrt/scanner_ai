@@ -10,7 +10,7 @@ def main():
         agent = create_agent_executor()
         result = process_next_file(agent)
         print("\n" + "="*80)
-        print("Результат обработки:")
+        print("Processing result:")
         # Extract messages from result
         if isinstance(result, list) and len(result) > 0:
             last_message = result[-1]
@@ -27,9 +27,9 @@ def main():
             run_agent_loop()
         except SystemExit:
             # Handle the sys.exit() call from our new tool
-            print("Скрипт завершен по команде агента.")
+            print("Script finished by agent command.")
         except Exception as e:
-            print(f"Неожиданная ошибка: {e}")
+            print(f"Unexpected error: {e}")
             sys.exit(1)
 
 

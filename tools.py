@@ -14,7 +14,7 @@ tool_logger = logging.getLogger("scanner_ai.tools")
 
 @register_tool('get_next_pending_file_with_part')
 class GetNextPendingFileWithPart(BaseTool):
-    description = "Получить следующий необработанный файл с его первой необработанной частью. Возвращает информацию о файле и первую часть, требующую обработки. Используй эту функцию для получения следующего файла для обработки."
+    description = "Get the next unprocessed file with its first unprocessed part. Returns information about the file and the first part requiring processing. Use this function to get the next file for processing."
     parameters = []
 
     def call(self, params: str, **kwargs) -> str:
@@ -22,25 +22,25 @@ class GetNextPendingFileWithPart(BaseTool):
         result = api_client.get_next_pending_file_with_part()
         if result is None:
             tool_logger.info("Tool result: No pending files found")
-            return json.dumps({"status": "no_pending_files", "message": "Нет файлов, ожидающих обработки"}, ensure_ascii=False)
+            return json.dumps({"status": "no_pending_files", "message": "No files pending processing"}, ensure_ascii=False)
         tool_logger.info(f"Tool result: {result}")
         return json.dumps(result, ensure_ascii=False)
 
 
 @register_tool('get_file_part')
 class GetFilePart(BaseTool):
-    description = "Получить конкретную часть файла по её индексу."
+    description = "Get a specific part of a file by its index."
     parameters = [
         {
             'name': 'file_id',
             'type': 'integer',
-            'description': 'ID файла',
+            'description': 'File ID',
             'required': True,
         },
         {
             'name': 'part_index',
             'type': 'integer',
-            'description': 'Индекс части (начинается с 0)',
+            'description': 'Part index (starts from 0)',
             'required': True,
         }
     ]
@@ -57,24 +57,24 @@ class GetFilePart(BaseTool):
 
 @register_tool('get_file_parts')
 class GetFileParts(BaseTool):
-    description = "Получить список частей файла."
+    description = "Get a list of file parts."
     parameters = [
         {
             'name': 'file_id',
             'type': 'integer',
-            'description': 'ID файла',
+            'description': 'File ID',
             'required': True,
         },
         {
             'name': 'status',
             'type': 'string',
-            'description': 'Фильтр по статусу (pending, processing, processed, error). Если None, возвращает все.',
+            'description': 'Status filter (pending, processing, processed, error). If None, returns all.',
             'required': False,
         },
         {
             'name': 'limit',
             'type': 'integer',
-            'description': 'Максимальное количество результатов',
+            'description': 'Maximum number of results',
             'required': False,
         }
     ]
@@ -92,18 +92,18 @@ class GetFileParts(BaseTool):
 
 @register_tool('mark_file_part_as_processed')
 class MarkFilePartAsProcessed(BaseTool):
-    description = "Отметить часть файла как обработанную."
+    description = "Mark a file part as processed."
     parameters = [
         {
             'name': 'file_id',
             'type': 'integer',
-            'description': 'ID файла',
+            'description': 'File ID',
             'required': True,
         },
         {
             'name': 'part_index',
             'type': 'integer',
- 'description': 'Индекс части',
+            'description': 'Part index',
             'required': True,
         }
     ]
@@ -120,12 +120,12 @@ class MarkFilePartAsProcessed(BaseTool):
 
 @register_tool('mark_file_as_processed')
 class MarkFileAsProcessed(BaseTool):
-    description = "Отметить файл как полностью обработанный. Используй эту функцию только когда все части файла обработаны."
+    description = "Mark a file as completely processed. Use this function only when all parts of the file have been processed."
     parameters = [
         {
             'name': 'file_id',
             'type': 'integer',
-            'description': 'ID файла',
+            'description': 'File ID',
             'required': True,
         }
     ]
@@ -141,12 +141,12 @@ class MarkFileAsProcessed(BaseTool):
 
 @register_tool('get_categories')
 class GetCategories(BaseTool):
-    description = "Получить список всех категорий. Используй эту функцию для поиска существующих категорий перед созданием новых."
+    description = "Get a list of all categories. Use this function to search for existing categories before creating new ones."
     parameters = [
         {
             'name': 'limit',
             'type': 'integer',
-            'description': 'Максимальное количество результатов',
+            'description': 'Maximum number of results',
             'required': False,
         }
     ]
@@ -162,12 +162,12 @@ class GetCategories(BaseTool):
 
 @register_tool('get_category')
 class GetCategory(BaseTool):
-    description = "Получить информацию о категории по её ID."
+    description = "Get information about a category by its ID."
     parameters = [
         {
             'name': 'category_id',
             'type': 'integer',
-            'description': 'ID категории',
+            'description': 'Category ID',
             'required': True,
         }
     ]
@@ -183,12 +183,12 @@ class GetCategory(BaseTool):
 
 @register_tool('get_category_tree')
 class GetCategoryTree(BaseTool):
-    description = "Получить дерево категорий, начиная с указанной категории. Полезно для понимания иерархии категорий."
+    description = "Get a category tree, starting from the specified category. Useful for understanding category hierarchy."
     parameters = [
         {
             'name': 'category_id',
             'type': 'integer',
-            'description': 'ID категории, от которой начинать дерево',
+            'description': 'Category ID to start the tree from',
             'required': True,
         }
     ]
@@ -204,18 +204,18 @@ class GetCategoryTree(BaseTool):
 
 @register_tool('create_category')
 class CreateCategory(BaseTool):
-    description = "Создать новую категорию."
+    description = "Create a new category."
     parameters = [
         {
             'name': 'title',
             'type': 'string',
-            'description': 'Название категории (должно быть понятным и отражать содержание)',
+            'description': 'Category title (should be clear and reflect the content)',
             'required': True,
         },
         {
             'name': 'parent_id',
             'type': 'integer',
-            'description': 'ID родительской категории (0 для корневых категорий)',
+            'description': 'Parent category ID (0 for root categories)',
             'required': False,
         }
     ]
@@ -232,24 +232,24 @@ class CreateCategory(BaseTool):
 
 @register_tool('create_data')
 class CreateData(BaseTool):
-    description = "Создать новую запись данных. Каждая запись должна представлять одну смысловую единицу (атомарность)."
+    description = "Create a new data record. Each record should represent one meaningful unit (atomicity)."
     parameters = [
         {
             'name': 'title',
             'type': 'string',
-            'description': 'Заголовок записи (краткое описание смысловой единицы)',
+            'description': 'Record title (brief description of the meaningful unit)',
             'required': True,
         },
         {
             'name': 'category_id',
             'type': 'integer',
-            'description': 'ID категории, к которой относится запись',
+            'description': 'Category ID to which the record belongs',
             'required': True,
         },
         {
             'name': 'data',
             'type': 'string',
-            'description': 'Содержимое записи (текст смысловой единицы)',
+            'description': 'Record content (text of the meaningful unit)',
             'required': True,
         }
     ]
@@ -267,13 +267,13 @@ class CreateData(BaseTool):
 
 @register_tool('all_files_processed_exit')
 class AllFilesProcessedExit(BaseTool):
-    description = "Сигнал о том, что все файлы обработаны, завершить скрипт. Используй эту функцию когда все файлы были обработаны и можно завершить выполнение скрипта."
+    description = "Signal that all files have been processed, finish the script. Use this function when all files have been processed and the script execution can be finished."
     parameters = []
 
     def call(self, params: str, **kwargs) -> str:
         tool_logger.info(f"Tool call: all_files_processed_exit with params: {params}")
         import sys
-        print("Все файлы обработаны. Завершение работы...")
+        print("All files processed. Finishing work...")
         sys.exit(0)
 
 
