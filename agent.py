@@ -126,6 +126,7 @@ def create_agent_executor():
 7. Отметь часть файла как обработанную
 8. Повтори для всех частей файла
 9. Когда все части обработаны, отметь файл как обработанный
+10. Когда все файлы обработаны, используй инструмент "all_files_processed_exit" для завершения работы
 
 ## Важные замечания:
 
@@ -134,6 +135,7 @@ def create_agent_executor():
 - Используй понятные и информативные названия для категорий и записей
 - Обрабатывай части файла последовательно
 - Не пропускай части файла
+- Когда больше нет файлов для обработки, заверши работу с помощью соответствующего инструмента
 
 Начинай работу с получения следующего файла для обработки."""
 
@@ -172,8 +174,16 @@ def run_agent_loop():
             else:
                 print(result)
             print("="*80 + "\n")
+            
+            # Check if there are no more files to process
+            # If the agent indicates there are no pending files, we can exit
+            if "output" in result and "no_pending_files" in str(result["output"]).lower():
+                print("Нет больше файлов для обработки. Завершение работы...")
+                break
         except Exception as e:
             print(f"Ошибка при обработке: {e}")
             import traceback
             traceback.print_exc()
             break
+    
+    print("Агент завершил работу.")

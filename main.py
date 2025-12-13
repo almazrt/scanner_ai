@@ -23,7 +23,14 @@ def main():
         print("="*80 + "\n")
     else:
         # Run in continuous loop
-        run_agent_loop()
+        try:
+            run_agent_loop()
+        except SystemExit:
+            # Handle the sys.exit() call from our new tool
+            print("Скрипт завершен по команде агента.")
+        except Exception as e:
+            print(f"Неожиданная ошибка: {e}")
+            sys.exit(1)
 
 
 if __name__ == "__main__":

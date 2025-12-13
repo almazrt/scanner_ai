@@ -134,6 +134,17 @@ def create_data(title: str, category_id: int, data: str) -> Dict[str, Any]:
     return api_client.create_data(title, category_id, data)
 
 
+@tool
+def all_files_processed_exit() -> Dict[str, Any]:
+    """
+    Сигнал о том, что все файлы обработаны, завершить скрипт.
+    Используй эту функцию когда все файлы были обработаны и можно завершить выполнение скрипта.
+    """
+    import sys
+    print("Все файлы обработаны. Завершение работы...")
+    sys.exit(0)
+
+
 def get_all_tools():
     """Get all available tools for the agent."""
     return [
@@ -147,4 +158,5 @@ def get_all_tools():
         get_category_tree,
         create_category,
         create_data,
+        all_files_processed_exit,
     ]
