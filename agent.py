@@ -6,7 +6,7 @@ from typing import Any, Dict
 from qwen_agent.agents import Assistant
 from config import OPENROUTER_API_KEY, OPENROUTER_MODEL
 from tools import get_all_tools
-from logger import openrouter_logger, log_openrouter_request, log_openrouter_response
+from logger import openrouter_logger, log_openrouter_request, log_openrouter_response, model_logger, log_model_request, log_model_response
 
 
 # Custom HTTP client with event hooks for logging
@@ -153,10 +153,32 @@ def create_agent_executor():
 
 def process_next_file(agent):
     """Process the next pending file."""
-    messages = [{'role': 'user', 'content': "Начни обработку следующего необработанного файла. Получи файл, проанализируй его содержимое и структурируй информацию в категории и атомарные данные."}]
+    user_input = "Начни обработку следующего необработанного файла. Получи файл, проанализируй его содержимое и структурируй информацию в категории и атомарные данные."
+    
+    # Log the model request
+    log_model_request(
+        model_name=agent.llm.model,
+        prompt=user_input,
+        parameters={"temperature": 0.3}
+    )
+    
+    start_time = time.time()
+    messages = [{'role': 'user', 'content': user_input}]
     response = []
     for response in agent.run(messages=messages):
         pass
+    
+    # Log the model response
+    duration_ms = (time.time() - start_time) * 1000
+    if response and isinstance(response, list) and len(response) > 0:
+        last_message = response[-1]
+        if 'content' in last_message:
+            log_model_response(
+                model_name=agent.llm.model,
+                response=last_message['content'],
+                duration_ms=duration_ms
+            )
+    
     return response
 
 
