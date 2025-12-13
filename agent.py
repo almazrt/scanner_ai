@@ -2,7 +2,7 @@
 import httpx
 import time
 import json
-from typing import Any, Dict
+from typing import Any, Dict, List
 from qwen_agent.agents import Assistant
 from config import LLM_PROVIDER, OPENROUTER_API_KEY, OPENROUTER_MODEL, OLLAMA_BASE_URL, OLLAMA_MODEL
 from tools import get_all_tools
@@ -79,6 +79,42 @@ def create_logging_http_client():
     )
     
     return client
+
+
+class ConversationAwareAgent:
+    """Wrapper around Qwen-Agent Assistant that maintains conversation history."""
+    
+    def __init__(self, assistant: Assistant):
+        self.assistant = assistant
+        self.conversation_history: List[Dict[str, str]] = []
+        # Limit the history to prevent token overflow
+        self.max_history_length = 50
+    
+    def add_to_history(self, message: Dict[str, str]):
+        """Add a message to the conversation history."""
+        self.conversation_history.append(message)
+        # Trim history if it gets too long
+        if len(self.conversation_history) > self.max_history_length:
+            # Keep the system message and the most recent messages
+            self.conversation_history = self.conversation_history[-self.max_history_length:]
+    
+    def get_conversation_messages(self, user_input: str) -> List[Dict[str, str]]:
+        """Get the full conversation messages including the new user input."""
+        # Start with the existing conversation history
+        messages = self.conversation_history.copy()
+        # Add the new user input
+        messages.append({'role': 'user', 'content': user_input})
+        return messages
+    
+    def update_history_with_response(self, response: List[Dict[str, Any]]):
+        """Update the conversation history with the latest response."""
+        if response and isinstance(response, list):
+            for message in response:
+                if isinstance(message, dict) and 'role' in message and 'content' in message:
+                    self.add_to_history({
+                        'role': message['role'],
+                        'content': message['content']
+                    })
 
 
 def create_agent_executor():
@@ -159,7 +195,7 @@ def create_agent_executor():
 Start by getting the next file for processing."""
 
     # Create the agent with system prompt
-    agent = Assistant(
+    assistant = Assistant(
         llm=llm_cfg,
         name='Scanner Agent',
         description='Agent for processing files and structuring data',
@@ -167,25 +203,33 @@ Start by getting the next file for processing."""
         function_list=tools  # Pass the tools directly as function_list
     )
     
+    # Wrap the assistant with conversation history management
+    agent = ConversationAwareAgent(assistant)
+    
     return agent
 
 
-def process_next_file(agent):
-    """Process the next pending file."""
+def process_next_file(agent: ConversationAwareAgent):
+    """Process the next pending file with conversation history."""
     user_input = "Start processing the next unprocessed file. Get the file, analyze its content, and structure the information into categories and atomic data."
+    
+    # Get messages with conversation history
+    messages = agent.get_conversation_messages(user_input)
     
     # Log the model request
     log_model_request(
-        model_name=getattr(agent.llm, 'model', 'unknown'),
+        model_name=getattr(agent.assistant.llm, 'model', 'unknown'),
         prompt=user_input,
         parameters={"temperature": 0.3}
     )
     
     start_time = time.time()
-    messages = [{'role': 'user', 'content': user_input}]
     response = []
-    for response in agent.run(messages=messages):
+    for response in agent.assistant.run(messages=messages):
         pass
+    
+    # Update conversation history with the response
+    agent.update_history_with_response(response)
     
     # Log the model response
     duration_ms = (time.time() - start_time) * 1000
@@ -193,7 +237,7 @@ def process_next_file(agent):
         last_message = response[-1]
         if 'content' in last_message:
             log_model_response(
-                model_name=getattr(agent.llm, 'model', 'unknown'),
+                model_name=getattr(agent.assistant.llm, 'model', 'unknown'),
                 response=last_message['content'],
                 duration_ms=duration_ms
             )
