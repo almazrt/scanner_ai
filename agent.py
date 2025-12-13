@@ -17,7 +17,7 @@ def create_logging_http_client():
     # Store request start times
     request_times = {}
     
-    async def log_request(request: httpx.Request):
+    def log_request(request: httpx.Request):
         """Log outgoing request."""
         # Store start time using request URL as key
         request_key = f"{request.method} {request.url}"
@@ -45,7 +45,7 @@ def create_logging_http_client():
             body=body
         )
     
-    async def log_response(response: httpx.Response):
+    def log_response(response: httpx.Response):
         """Log incoming response."""
         request = response.request
         request_key = f"{request.method} {request.url}"
@@ -70,8 +70,8 @@ def create_logging_http_client():
             duration_ms=duration_ms
         )
     
-    # Create client with event hooks
-    client = httpx.AsyncClient(
+    # Create sync client with event hooks (LangChain uses sync client)
+    client = httpx.Client(
         timeout=60.0,
         event_hooks={
             'request': [log_request],
@@ -100,11 +100,8 @@ def create_agent_executor():
     # Get all tools
     tools = get_all_tools()
     
-    # Create the agent with system prompt
-    agent = create_agent(
-        model=model,
-        tools=tools,
-        state_modifier="""Ты - универсальный агент обработки данных. Твоя задача - автоматически обрабатывать входящие файлы, анализировать их содержимое и структурировать информацию в виде категорий и атомарных данных.
+    # System prompt for the agent
+    system_prompt = """Ты - универсальный агент обработки данных. Твоя задача - автоматически обрабатывать входящие файлы, анализировать их содержимое и структурировать информацию в виде категорий и атомарных данных.
 
 ## Принципы работы:
 
@@ -139,6 +136,12 @@ def create_agent_executor():
 - Не пропускай части файла
 
 Начинай работу с получения следующего файла для обработки."""
+
+    # Create the agent with system prompt
+    agent = create_agent(
+        model=model,
+        tools=tools,
+        system_prompt=system_prompt
     )
     
     return agent
